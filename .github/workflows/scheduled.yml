@@ -1,7 +1,5 @@
 name: scheduled-daily
-on:
-  schedule:
-    - cron: '3 14 * * *'
+on: push
 concurrency:
   group: 'ci-${{ github.workflow }}-${{ github.ref }}'
   cancel-in-progress: false

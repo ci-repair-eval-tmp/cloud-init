@@ -325,16 +325,17 @@ class TestActivatorsBringDown:
         assert m_subp.call_args_list[0] == expected_call_list[0]
 
 
-class TestNetworkManagerActivatorBringUp:
-    def fake_isfile_no_nmconn(filename):
-        return False if filename.endswith(".nmconnection") else True
+def _fake_isfile_no_nmconn(filename):
+    return False if filename.endswith(".nmconnection") else True
 
+
+class TestNetworkManagerActivatorBringUp:
     @patch("cloudinit.subp.subp", return_value=("", ""))
     @patch(
         "cloudinit.net.network_manager.available_nm_ifcfg_rh",
         return_value=True,
     )
-    @patch.object(os.path, "isfile", side_effect=fake_isfile_no_nmconn)
+    @patch.object(os.path, "isfile", side_effect=_fake_isfile_no_nmconn)
     @patch("os.path.exists", return_value=True)
     def test_bring_up_interface_no_nm_conn(
         self, m_exists, m_isfile, m_plugin, m_subp
@@ -388,7 +389,7 @@ class TestNetworkManagerActivatorBringUp:
         "cloudinit.net.network_manager.available_nm_ifcfg_rh",
         return_value=False,
     )
-    @patch.object(os.path, "isfile", side_effect=fake_isfile_no_nmconn)
+    @patch.object(os.path, "isfile", side_effect=_fake_isfile_no_nmconn)
     @patch("os.path.exists", return_value=True)
     def test_bring_up_interface_no_plugin_no_nm_conn(
         self, m_exists, m_isfile, m_plugin, m_subp

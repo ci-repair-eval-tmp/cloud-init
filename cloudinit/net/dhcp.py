@@ -205,17 +205,18 @@ class IscDhclient(DhcpClient):
         @return: a list of leases, most recent last
         """
         lease_regex = re.compile(r"lease {(?P<lease>.*?)}\n", re.DOTALL)
-        dhcp_leases: List[Dict] = []
+        dhcp_leases: List[Dict[str, Any]] = []
         if len(lease_content) == 0:
             return []
         for lease in lease_regex.findall(lease_content):
-            lease_options = []
+            lease_options: Dict[str, str] = {}
             for line in lease.split(";"):
                 # Strip newlines, double-quotes and option prefix
                 line = line.strip().replace('"', "").replace("option ", "")
                 if line:
-                    lease_options.append(line.split(" ", 1))
-            dhcp_leases.append(dict(lease_options))
+                    key, value = line.split(" ", 1)
+                    lease_options[key] = value
+            dhcp_leases.append(lease_options)
         return dhcp_leases
 
     def get_newest_lease(self, distro) -> Dict[str, Any]:
@@ -511,7 +512,7 @@ class IscDhclient(DhcpClient):
                 return latest_file
         return None
 
-    def get_key_from_latest_lease(self, distro, key: str):
+    def get_key_from_latest_lease(self, distro, key: str) -> Optional[str]:
         """Get a key from the latest lease from distro-managed dhclient
 
         Doesn't consider the ephemeral timeframe lease.
@@ -534,9 +535,6 @@ class IscDhclient(DhcpClient):
 
 class Dhcpcd(DhcpClient):
     client_name = "dhcpcd"
-
-    def __init__(self):
-        super().__init__()
 
     def dhcp_discovery(
         self,
@@ -595,7 +593,7 @@ class Dhcpcd(DhcpClient):
             raise NoDHCPLeaseError from error
 
     @staticmethod
-    def parse_dhcpcd_lease(lease_dump: str, interface: str) -> Dict:
+    def parse_dhcpcd_lease(lease_dump: str, interface: str) -> Dict[str, Any]:
         """parse the output of dhcpcd --dump
 
         map names to the datastructure we create from dhclient
@@ -618,12 +616,12 @@ class Dhcpcd(DhcpClient):
         """
 
         # create a dict from dhcpcd dump output - remove single quotes
-        lease = dict(
-            [
-                a.split("=")
-                for a in lease_dump.strip().replace("'", "").split("\n")
-            ]
-        )
+        lease: Dict[str, str] = {}
+        for lease_line in lease_dump.strip().replace("'", "").split("\n"):
+            if not lease_line:
+                continue
+            key, value = lease_line.split("=", 1)
+            lease[key] = value
 
         # this is expected by cloud-init's code
         lease["interface"] = interface

@@ -535,9 +535,6 @@ class IscDhclient(DhcpClient):
 class Dhcpcd(DhcpClient):
     client_name = "dhcpcd"
 
-    def __init__(self):
-        super().__init__()
-
     def dhcp_discovery(
         self,
         interface: str,
@@ -618,12 +615,10 @@ class Dhcpcd(DhcpClient):
         """
 
         # create a dict from dhcpcd dump output - remove single quotes
-        lease = dict(
-            [
-                a.split("=")
-                for a in lease_dump.strip().replace("'", "").split("\n")
-            ]
-        )
+        lease: Dict[str, str] = {}
+        for line in lease_dump.strip().replace("'", "").split("\n"):
+            key, value = line.split("=")
+            lease[key] = value
 
         # this is expected by cloud-init's code
         lease["interface"] = interface

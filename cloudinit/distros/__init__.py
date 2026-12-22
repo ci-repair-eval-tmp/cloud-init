@@ -161,7 +161,7 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
         self._cfg = cfg
         self.name = name
         self.networking: Networking = self.networking_cls()
-        self.dhcp_client_priority = [
+        self.dhcp_client_priority: List[Type[dhcp.DhcpClient]] = [
             dhcp.IscDhclient,
             dhcp.Dhcpcd,
             dhcp.Udhcpc,
@@ -169,7 +169,7 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
         self.net_ops = iproute2.Iproute2
         self._runner = helpers.Runners(paths)
         self.package_managers: List[PackageManager] = []
-        self._dhcp_client = None
+        self._dhcp_client: Optional[dhcp.DhcpClient] = None
 
     def _unpickle(self, ci_pkl_version: int) -> None:
         """Perform deserialization fixes for Distro."""
@@ -285,17 +285,17 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
         """
         if self._dhcp_client:
             return self._dhcp_client
-        self._select_dhcp_client()
-        return self._dhcp_client
+        return self._select_dhcp_client()
 
     def _select_dhcp_client(self) -> dhcp.DhcpClient:
         if self._dhcp_client:
             return self._dhcp_client
         for client in self.dhcp_client_priority:
             try:
-                self._dhcp_client = client()
+                client_instance = client()
+                self._dhcp_client = client_instance
                 LOG.debug("DHCP client selected: %s", client.client_name)
-                return self._dhcp_client
+                return client_instance
             except (dhcp.NoDHCPLeaseMissingDhclientError,):
                 LOG.debug("DHCP client not found: %s", client.client_name)
         raise dhcp.NoDHCPLeaseMissingDhclientError()

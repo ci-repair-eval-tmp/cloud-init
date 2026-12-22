@@ -7,7 +7,7 @@
 import os
 from copy import deepcopy
 from email.mime.multipart import MIMEMultipart
-from typing import Optional, cast
+from typing import cast
 
 from cloudinit import helpers, util
 from cloudinit.sources import DataSourceWSL as wsl
@@ -249,7 +249,7 @@ class TestWSLDataSource(CiTestCase):
             cast(MIMEMultipart, ud), "text/cloud-config"
         )
         self.assertIsNotNone(userdata)
-        self.assertIn("wsl.conf", cast(str, userdata))
+        self.assertIn("wsl.conf", userdata)
 
     @mock.patch("cloudinit.util.lsb_release")
     @mock.patch("cloudinit.sources.DataSourceWSL.instance_name")
@@ -274,11 +274,8 @@ class TestWSLDataSource(CiTestCase):
         ud = ds.get_userdata()
 
         self.assertIsNotNone(ud)
-        userdata = cast(
-            str,
-            join_payloads_from_content_type(
-                cast(MIMEMultipart, ud), "text/x-shellscript"
-            ),
+        userdata = join_payloads_from_content_type(
+            cast(MIMEMultipart, ud), "text/x-shellscript"
         )
         self.assertIn(COMMAND, userdata)
 
@@ -317,19 +314,13 @@ class TestWSLDataSource(CiTestCase):
         ud = ds.get_userdata()
 
         self.assertIsNotNone(ud)
-        userdata = cast(
-            str,
-            join_payloads_from_content_type(
-                cast(MIMEMultipart, ud), "text/cloud-config"
-            ),
+        userdata = join_payloads_from_content_type(
+            cast(MIMEMultipart, ud), "text/cloud-config"
         )
         self.assertIn("wsl.conf", userdata)
         self.assertNotIn("packages", userdata)
-        shell_script = cast(
-            str,
-            join_payloads_from_content_type(
-                cast(MIMEMultipart, ud), "text/x-shellscript"
-            ),
+        shell_script = join_payloads_from_content_type(
+            cast(MIMEMultipart, ud), "text/x-shellscript"
         )
 
         self.assertEqual("", shell_script)

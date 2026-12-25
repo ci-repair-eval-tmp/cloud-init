@@ -535,9 +535,6 @@ class IscDhclient(DhcpClient):
 class Dhcpcd(DhcpClient):
     client_name = "dhcpcd"
 
-    def __init__(self):
-        super().__init__()
-
     def dhcp_discovery(
         self,
         interface: str,
@@ -711,7 +708,7 @@ class Udhcpc(DhcpClient):
 
     def __init__(self):
         super().__init__()
-        self.lease_file = None
+        self.lease_file: Optional[str] = None
 
     def dhcp_discovery(
         self,
@@ -730,9 +727,10 @@ class Udhcpc(DhcpClient):
         LOG.debug("Performing a dhcp discovery on %s", interface)
 
         tmp_dir = temp_utils.get_tmp_ancestor(needs_exe=True)
-        self.lease_file = os.path.join(tmp_dir, interface + ".lease.json")
+        lease_file = os.path.join(tmp_dir, interface + ".lease.json")
+        self.lease_file = lease_file
         with suppress(FileNotFoundError):
-            os.remove(self.lease_file)
+            os.remove(lease_file)
 
         # udhcpc needs the interface up to send initial discovery packets
         distro.net_ops.link_up(interface)

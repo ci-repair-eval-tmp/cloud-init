@@ -169,7 +169,7 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
         self.net_ops = iproute2.Iproute2
         self._runner = helpers.Runners(paths)
         self.package_managers: List[PackageManager] = []
-        self._dhcp_client = None
+        self._dhcp_client: Optional[dhcp.DhcpClient] = None
 
     def _unpickle(self, ci_pkl_version: int) -> None:
         """Perform deserialization fixes for Distro."""
@@ -283,10 +283,7 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
         object to eliminate checking for clients which will not be provided
         by the distro
         """
-        if self._dhcp_client:
-            return self._dhcp_client
-        self._select_dhcp_client()
-        return self._dhcp_client
+        return self._select_dhcp_client()
 
     def _select_dhcp_client(self) -> dhcp.DhcpClient:
         if self._dhcp_client:

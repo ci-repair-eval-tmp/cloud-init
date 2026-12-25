@@ -62,14 +62,11 @@ class TestParseDHCPServerFromLeaseFile:
         if server_address:
             if lease_file_content:
                 lease_file.write_text(lease_file_content)
-            assert (
-                server_address
-                == IscDhclient.parse_dhcp_server_from_lease_file(lease_file)
-            )
-        else:
-            assert not IscDhclient.parse_dhcp_server_from_lease_file(
+            assert server_address == IscDhclient.parse_dhcp_server_from_lease_file(
                 lease_file
             )
+        else:
+            assert not IscDhclient.parse_dhcp_server_from_lease_file(lease_file)
 
 
 class TestParseDHCPLeasesFile(CiTestCase):
@@ -137,9 +134,7 @@ class TestParseDHCPLeasesFile(CiTestCase):
             },
         ]
         write_file(lease_file, content)
-        self.assertCountEqual(
-            expected, IscDhclient.parse_dhcp_lease_file(lease_file)
-        )
+        self.assertCountEqual(expected, IscDhclient.parse_dhcp_lease_file(lease_file))
 
 
 class TestDHCPRFC3442(CiTestCase):
@@ -173,9 +168,7 @@ class TestDHCPRFC3442(CiTestCase):
             }
         ]
         write_file(lease_file, content)
-        self.assertCountEqual(
-            expected, IscDhclient.parse_dhcp_lease_file(lease_file)
-        )
+        self.assertCountEqual(expected, IscDhclient.parse_dhcp_lease_file(lease_file))
 
     def test_parse_lease_finds_classless_static_routes(self):
         """
@@ -208,9 +201,7 @@ class TestDHCPRFC3442(CiTestCase):
             }
         ]
         write_file(lease_file, content)
-        self.assertCountEqual(
-            expected, IscDhclient.parse_dhcp_lease_file(lease_file)
-        )
+        self.assertCountEqual(expected, IscDhclient.parse_dhcp_lease_file(lease_file))
 
     @mock.patch("cloudinit.net.ephemeral.EphemeralIPv4Network")
     @mock.patch("cloudinit.net.ephemeral.maybe_perform_dhcp_discovery")
@@ -447,8 +438,8 @@ class TestDHCPDiscoveryClean(CiTestCase):
             self.logs.getvalue(),
         )
         self.assertIn(
-           "DHCP client not found: dhcpcd",
-           self.logs.getvalue(),
+            "DHCP client not found: dhcpcd",
+            self.logs.getvalue(),
         )
 
     @mock.patch("cloudinit.net.dhcp.find_fallback_nic", return_value=None)
@@ -503,9 +494,7 @@ class TestDHCPDiscoveryClean(CiTestCase):
         """
         )
 
-        with mock.patch(
-            "cloudinit.util.load_file", return_value=lease_content
-        ):
+        with mock.patch("cloudinit.util.load_file", return_value=lease_content):
             self.assertCountEqual(
                 [
                     {
@@ -542,9 +531,7 @@ class TestDHCPDiscoveryClean(CiTestCase):
         # Don't create pid or leases file
         m_wait.return_value = [PID_F]  # Return the missing pidfile wait for
         m_getppid.return_value = 1  # Indicate that dhclient has daemonized
-        self.assertEqual(
-            [], IscDhclient().dhcp_discovery("eth9", distro=MockDistro())
-        )
+        self.assertEqual([], IscDhclient().dhcp_discovery("eth9", distro=MockDistro()))
         self.assertEqual(
             mock.call([PID_F, LEASE_F], maxwait=5, naplen=0.01),
             m_wait.call_args_list[0],
@@ -590,9 +577,7 @@ class TestDHCPDiscoveryClean(CiTestCase):
         my_pid = 1
         m_getppid.return_value = 1  # Indicate that dhclient has daemonized
 
-        with mock.patch(
-            "cloudinit.util.load_file", side_effect=["1", lease_content]
-        ):
+        with mock.patch("cloudinit.util.load_file", side_effect=["1", lease_content]):
             self.assertCountEqual(
                 [
                     {
@@ -670,9 +655,7 @@ class TestDHCPDiscoveryClean(CiTestCase):
         """
         )
         my_pid = 1
-        with mock.patch(
-            "cloudinit.util.load_file", side_effect=["1", lease_content]
-        ):
+        with mock.patch("cloudinit.util.load_file", side_effect=["1", lease_content]):
             self.assertCountEqual(
                 [
                     {
@@ -727,7 +710,7 @@ class TestDHCPDiscoveryClean(CiTestCase):
     def test_dhcp_output_error_stream(
         self, m_wait, m_which, m_subp, m_kill, m_getppid, m_remove
     ):
-        """ "dhcp_log_func is called with the output and error streams of
+        """"dhcp_log_func is called with the output and error streams of
         dhclient when the callable is passed."""
         dhclient_err = "FAKE DHCLIENT ERROR"
         dhclient_out = "FAKE DHCLIENT OUT"
@@ -854,23 +837,17 @@ class TestSystemdParseLeases(CiTestCase):
     def test_single_leases_file(self):
         """A leases dir with one leases file."""
         populate_dir(self.lease_d, {"2": self.lxd_lease})
-        self.assertEqual(
-            {"2": self.lxd_parsed}, networkd_load_leases(self.lease_d)
-        )
+        self.assertEqual({"2": self.lxd_parsed}, networkd_load_leases(self.lease_d))
 
     def test_single_azure_leases_file(self):
         """On Azure, option 245 should be present, verify it specifically."""
         populate_dir(self.lease_d, {"1": self.azure_lease})
-        self.assertEqual(
-            {"1": self.azure_parsed}, networkd_load_leases(self.lease_d)
-        )
+        self.assertEqual({"1": self.azure_parsed}, networkd_load_leases(self.lease_d))
 
     def test_multiple_files(self):
         """Multiple leases files on azure with one found return that value."""
         self.maxDiff = None
-        populate_dir(
-            self.lease_d, {"1": self.azure_lease, "9": self.lxd_lease}
-        )
+        populate_dir(self.lease_d, {"1": self.azure_lease, "9": self.lxd_lease})
         self.assertEqual(
             {"1": self.azure_parsed, "9": self.lxd_parsed},
             networkd_load_leases(self.lease_d),
@@ -894,9 +871,7 @@ class TestEphemeralDhcpNoNetworkSetup(ResponsesTestCase):
 
     @mock.patch("cloudinit.net.dhcp.subp.subp")
     @mock.patch("cloudinit.net.ephemeral.maybe_perform_dhcp_discovery")
-    def test_ephemeral_dhcp_setup_network_if_url_connectivity(
-        self, m_dhcp, m_subp
-    ):
+    def test_ephemeral_dhcp_setup_network_if_url_connectivity(self, m_dhcp, m_subp):
         """No EphemeralDhcp4 network setup when connectivity_url succeeds."""
         url = "http://example.org/index.html"
         fake_lease = {
@@ -1030,7 +1005,7 @@ class TestUDHCPCDiscoveryClean(CiTestCase):
                         ("0.0.0.0/0", "10.240.0.1"),
                     ],
                     "subnet-mask": "255.255.255.0",
-                }
+                },
             ],
             Udhcpc().dhcp_discovery("eth9", distro=MockDistro()),
         )
@@ -1054,12 +1029,10 @@ class TestUDHCPCDiscoveryClean(CiTestCase):
                         "-f",
                         "-v",
                     ],
-                    update_env={
-                        "LEASE_FILE": "/var/tmp/cloud-init/eth9.lease.json"
-                    },
+                    update_env={"LEASE_FILE": "/var/tmp/cloud-init/eth9.lease.json"},
                     capture=True,
                 ),
-            ]
+            ],
         )
 
     @mock.patch("cloudinit.net.dhcp.is_ib_interface", return_value=True)
@@ -1102,7 +1075,7 @@ class TestUDHCPCDiscoveryClean(CiTestCase):
                         ("0.0.0.0/0", "10.240.0.1"),
                     ],
                     "subnet-mask": "255.255.255.0",
-                }
+                },
             ],
             Udhcpc().dhcp_discovery("ib0", distro=MockDistro()),
         )
@@ -1128,10 +1101,8 @@ class TestUDHCPCDiscoveryClean(CiTestCase):
                         "-x",
                         "0x3d:0021280001cf4b01",
                     ],
-                    update_env={
-                        "LEASE_FILE": "/var/tmp/cloud-init/ib0.lease.json"
-                    },
+                    update_env={"LEASE_FILE": "/var/tmp/cloud-init/ib0.lease.json"},
                     capture=True,
                 ),
-            ]
+            ],
         )

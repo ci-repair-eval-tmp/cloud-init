@@ -285,8 +285,7 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
         """
         if self._dhcp_client:
             return self._dhcp_client
-        self._select_dhcp_client()
-        return self._dhcp_client
+        return self._select_dhcp_client()
 
     def _select_dhcp_client(self) -> dhcp.DhcpClient:
         if self._dhcp_client:

@@ -261,7 +261,7 @@ class IscDhclient(DhcpClient):
         # side-effects in # /etc/resolv.conf any any other vendor specific
         # scripts in /etc/dhcp/dhclient*hooks.d.
         pid_file = "/run/dhclient.pid"
-        config_file = None
+        config_file: Optional[str] = None
 
         # this function waits for these files to exist, clean previous runs
         # to avoid false positive in wait_for_files
@@ -329,7 +329,7 @@ class IscDhclient(DhcpClient):
 
         ppid = "unknown"
         daemonized = False
-        pid_content = None
+        pid_content = ""
         for _ in range(1000):
             pid_content = util.load_file(pid_file).strip()
             try:
@@ -476,7 +476,7 @@ class IscDhclient(DhcpClient):
         @param distro: used for distro-specific lease location and filename
         @return: The most recent lease file, or None
         """
-        latest_file = None
+        latest_file: Optional[str] = None
 
         # Try primary dir/regex, then the fallback ones
         for directory, regex in (
@@ -489,7 +489,7 @@ class IscDhclient(DhcpClient):
             if not directory:
                 continue
 
-            lease_files = []
+            lease_files: List[str] = []
             try:
                 lease_files = os.listdir(directory)
             except FileNotFoundError:
@@ -534,9 +534,6 @@ class IscDhclient(DhcpClient):
 
 class Dhcpcd(DhcpClient):
     client_name = "dhcpcd"
-
-    def __init__(self):
-        super().__init__()
 
     def dhcp_discovery(
         self,
@@ -618,12 +615,10 @@ class Dhcpcd(DhcpClient):
         """
 
         # create a dict from dhcpcd dump output - remove single quotes
-        lease = dict(
-            [
-                a.split("=")
-                for a in lease_dump.strip().replace("'", "").split("\n")
-            ]
-        )
+        lease: Dict[str, str] = {}
+        for line in lease_dump.strip().replace("'", "").split("\n"):
+            key, value = line.split("=", 1)
+            lease[key] = value
 
         # this is expected by cloud-init's code
         lease["interface"] = interface
@@ -711,7 +706,7 @@ class Udhcpc(DhcpClient):
 
     def __init__(self):
         super().__init__()
-        self.lease_file = None
+        self.lease_file: Optional[str] = None
 
     def dhcp_discovery(
         self,
@@ -730,9 +725,10 @@ class Udhcpc(DhcpClient):
         LOG.debug("Performing a dhcp discovery on %s", interface)
 
         tmp_dir = temp_utils.get_tmp_ancestor(needs_exe=True)
-        self.lease_file = os.path.join(tmp_dir, interface + ".lease.json")
+        lease_file = os.path.join(tmp_dir, interface + ".lease.json")
+        self.lease_file = lease_file
         with suppress(FileNotFoundError):
-            os.remove(self.lease_file)
+            os.remove(lease_file)
 
         # udhcpc needs the interface up to send initial discovery packets
         distro.net_ops.link_up(interface)
@@ -740,7 +736,7 @@ class Udhcpc(DhcpClient):
         udhcpc_script = os.path.join(tmp_dir, "udhcpc_script")
         util.write_file(udhcpc_script, UDHCPC_SCRIPT, 0o755)
 
-        cmd = [
+        cmd: List[str] = [
             self.dhcp_client_path,
             "-O",
             "staticroutes",
@@ -767,7 +763,7 @@ class Udhcpc(DhcpClient):
             )
         try:
             out, err = subp.subp(
-                cmd, update_env={"LEASE_FILE": self.lease_file}, capture=True
+                cmd, update_env={"LEASE_FILE": lease_file}, capture=True
             )
         except subp.ProcessExecutionError as error:
             LOG.debug(

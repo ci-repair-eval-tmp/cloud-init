@@ -592,6 +592,8 @@ class Dhcpcd:
                 error.stdout,
             )
             raise NoDHCPLeaseError from error
+        if dhcp_log_func is not None:
+            dhcp_log_func(out, err)
         return self.parse_dhcp_lease_file(interface)
 
     @staticmethod
@@ -618,9 +620,10 @@ class Dhcpcd:
         """
 
         # create a dict from dhcpcd dump output
-        lease = dict(
-            [a.split("=") for a in lease_dump.replace("'", "").split()]
-        )
+        lease = {}
+        for option in lease_dump.replace("'", "").split():
+            key, value = option.split("=")
+            lease[key] = value
 
         # this name is just different
         lease["fixed-address"] = lease.pop("ip_address")

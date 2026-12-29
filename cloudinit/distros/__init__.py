@@ -147,6 +147,8 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
     resolve_conf_fn = "/etc/resolv.conf"
 
     osfamily: str
+    dhcp_client_priority: List[Type[dhcp.DhcpClient]]
+    _dhcp_client: Optional[dhcp.DhcpClient] = None
     # Directory where the distro stores their DHCP leases.
     # The children classes should override this with their dhcp leases
     # directory
@@ -285,17 +287,17 @@ class Distro(persistence.CloudInitPickleMixin, metaclass=abc.ABCMeta):
         """
         if self._dhcp_client:
             return self._dhcp_client
-        self._select_dhcp_client()
-        return self._dhcp_client
+        return self._select_dhcp_client()
 
     def _select_dhcp_client(self) -> dhcp.DhcpClient:
         if self._dhcp_client:
             return self._dhcp_client
         for client in self.dhcp_client_priority:
             try:
-                self._dhcp_client = client()
+                dhcp_client = client()
+                self._dhcp_client = dhcp_client
                 LOG.debug("DHCP client selected: %s", client.client_name)
-                return self._dhcp_client
+                return dhcp_client
             except (dhcp.NoDHCPLeaseMissingDhclientError,):
                 LOG.debug("DHCP client not found: %s", client.client_name)
         raise dhcp.NoDHCPLeaseMissingDhclientError()

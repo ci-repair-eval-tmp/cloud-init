@@ -205,16 +205,17 @@ class IscDhclient(DhcpClient):
         @return: a list of leases, most recent last
         """
         lease_regex = re.compile(r"lease {(?P<lease>.*?)}\n", re.DOTALL)
-        dhcp_leases: List[Dict] = []
+        dhcp_leases: List[Dict[str, Any]] = []
         if len(lease_content) == 0:
             return []
         for lease in lease_regex.findall(lease_content):
-            lease_options = []
+            lease_options: List[Tuple[str, str]] = []
             for line in lease.split(";"):
                 # Strip newlines, double-quotes and option prefix
                 line = line.strip().replace('"', "").replace("option ", "")
                 if line:
-                    lease_options.append(line.split(" ", 1))
+                    key, value = line.split(" ", 1)
+                    lease_options.append((key, value))
             dhcp_leases.append(dict(lease_options))
         return dhcp_leases
 
@@ -476,7 +477,7 @@ class IscDhclient(DhcpClient):
         @param distro: used for distro-specific lease location and filename
         @return: The most recent lease file, or None
         """
-        latest_file = None
+        latest_file: Optional[str] = None
 
         # Try primary dir/regex, then the fallback ones
         for directory, regex in (
@@ -534,9 +535,6 @@ class IscDhclient(DhcpClient):
 
 class Dhcpcd(DhcpClient):
     client_name = "dhcpcd"
-
-    def __init__(self):
-        super().__init__()
 
     def dhcp_discovery(
         self,
@@ -618,12 +616,10 @@ class Dhcpcd(DhcpClient):
         """
 
         # create a dict from dhcpcd dump output - remove single quotes
-        lease = dict(
-            [
-                a.split("=")
-                for a in lease_dump.strip().replace("'", "").split("\n")
-            ]
-        )
+        lease: Dict[str, str] = {}
+        for option in lease_dump.strip().replace("'", "").split("\n"):
+            key, value = option.split("=")
+            lease[key] = value
 
         # this is expected by cloud-init's code
         lease["interface"] = interface

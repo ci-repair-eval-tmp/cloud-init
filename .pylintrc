@@ -46,6 +46,9 @@ reports=no
 # and thus existing member attributes cannot be deduced by static analysis. It
 # supports qualified module names, as well as Unix pattern matching.
 ignored-modules=
+ # Python 3.12 type alias syntax is not understood by the pinned astroid.
+ typing,
+ typing_extensions,
  http.client,
  httplib,
  pkg_resources,

@@ -205,7 +205,7 @@ class IscDhclient(DhcpClient):
         @return: a list of leases, most recent last
         """
         lease_regex = re.compile(r"lease {(?P<lease>.*?)}\n", re.DOTALL)
-        dhcp_leases: List[Dict] = []
+        dhcp_leases: List[Dict[str, Any]] = []
         if len(lease_content) == 0:
             return []
         for lease in lease_regex.findall(lease_content):
@@ -535,9 +535,6 @@ class IscDhclient(DhcpClient):
 class Dhcpcd(DhcpClient):
     client_name = "dhcpcd"
 
-    def __init__(self):
-        super().__init__()
-
     def dhcp_discovery(
         self,
         interface: str,
@@ -618,12 +615,10 @@ class Dhcpcd(DhcpClient):
         """
 
         # create a dict from dhcpcd dump output - remove single quotes
-        lease = dict(
-            [
-                a.split("=")
-                for a in lease_dump.strip().replace("'", "").split("\n")
-            ]
-        )
+        lease: Dict[str, str] = {}
+        for line in lease_dump.strip().replace("'", "").split("\n"):
+            key, value = line.split("=")
+            lease[key] = value
 
         # this is expected by cloud-init's code
         lease["interface"] = interface
@@ -711,7 +706,7 @@ class Udhcpc(DhcpClient):
 
     def __init__(self):
         super().__init__()
-        self.lease_file = None
+        self.lease_file: Optional[str] = None
 
     def dhcp_discovery(
         self,
@@ -730,9 +725,10 @@ class Udhcpc(DhcpClient):
         LOG.debug("Performing a dhcp discovery on %s", interface)
 
         tmp_dir = temp_utils.get_tmp_ancestor(needs_exe=True)
-        self.lease_file = os.path.join(tmp_dir, interface + ".lease.json")
+        lease_file = os.path.join(tmp_dir, interface + ".lease.json")
+        self.lease_file = lease_file
         with suppress(FileNotFoundError):
-            os.remove(self.lease_file)
+            os.remove(lease_file)
 
         # udhcpc needs the interface up to send initial discovery packets
         distro.net_ops.link_up(interface)
@@ -767,7 +763,7 @@ class Udhcpc(DhcpClient):
             )
         try:
             out, err = subp.subp(
-                cmd, update_env={"LEASE_FILE": self.lease_file}, capture=True
+                cmd, update_env={"LEASE_FILE": lease_file}, capture=True
             )
         except subp.ProcessExecutionError as error:
             LOG.debug(

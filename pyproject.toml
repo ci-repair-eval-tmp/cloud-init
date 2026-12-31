@@ -18,6 +18,8 @@ follow_imports = "silent"
 warn_unused_ignores = "true"
 warn_redundant_casts = "true"
 exclude = []
+# Dependency stubs use syntax introduced after mypy 0.950's old default.
+python_version = "3.10"
 
 [[tool.mypy.overrides]]
 module = [

@@ -438,7 +438,7 @@ class TestDHCPDiscoveryClean(CiTestCase):
             subp.ProcessExecutionError(exit_code=-5),
         ]
 
-        m_which.side_effect = [False, True]
+        m_which.side_effect = [False, False, True]
         with pytest.raises(NoDHCPLeaseError):
             maybe_perform_dhcp_discovery(MockDistro())
 
@@ -447,8 +447,8 @@ class TestDHCPDiscoveryClean(CiTestCase):
             self.logs.getvalue(),
         )
         self.assertIn(
-           "DHCP client not found: dhcpcd",
-           self.logs.getvalue(),
+            "DHCP client not found: dhcpcd",
+            self.logs.getvalue(),
         )
 
     @mock.patch("cloudinit.net.dhcp.find_fallback_nic", return_value=None)

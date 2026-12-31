@@ -1,4 +1,5 @@
 # This file is part of cloud-init. See LICENSE file for license information.
+from typing import Optional
 from unittest import mock
 
 from cloudinit import cloud, distros, helpers
@@ -65,7 +66,7 @@ class DataSourceTesting(DataSourceNone):
 class MockDistro(distros.Distro):
     # MockDistro is here to test base Distro class implementations
     def __init__(self, name="testingdistro", cfg=None, paths=None):
-        self._client = None
+        self._client: Optional[IscDhclient] = None
         if not cfg:
             cfg = {}
         if not paths:
@@ -73,7 +74,7 @@ class MockDistro(distros.Distro):
         super(MockDistro, self).__init__(name, cfg, paths)
 
     @property
-    def dhcp_client(self):
+    def dhcp_client(self) -> IscDhclient:
         if not self._client:
             self._client = IscDhclient()
         return self._client

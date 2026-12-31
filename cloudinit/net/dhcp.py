@@ -476,7 +476,7 @@ class IscDhclient(DhcpClient):
         @param distro: used for distro-specific lease location and filename
         @return: The most recent lease file, or None
         """
-        latest_file = None
+        latest_file: Optional[str] = None
 
         # Try primary dir/regex, then the fallback ones
         for directory, regex in (
@@ -534,9 +534,6 @@ class IscDhclient(DhcpClient):
 
 class Dhcpcd(DhcpClient):
     client_name = "dhcpcd"
-
-    def __init__(self):
-        super().__init__()
 
     def dhcp_discovery(
         self,
@@ -711,7 +708,7 @@ class Udhcpc(DhcpClient):
 
     def __init__(self):
         super().__init__()
-        self.lease_file = None
+        self.lease_file: str = ""
 
     def dhcp_discovery(
         self,
